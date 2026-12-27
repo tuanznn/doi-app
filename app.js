@@ -305,7 +305,7 @@
         const dtable=e.target.closest('[data-delete-table]');if(dtable){const t=data.tables.find(a=>a.id===Number(dtable.dataset.deleteTable));if(t&&window.confirm(`Xóa bảng “${t.name}” cùng các dòng?`)){data.tables=data.tables.filter(a=>a.id!==t.id);persist();render();showToast('Đã xóa bảng');}return;}
         const ip=e.target.closest('[data-icon-target]');if(ip){openIconPicker(ip.dataset.iconTarget);return;}
         const category=e.target.closest('[data-icon-group]');if(category){document.querySelectorAll('.icon-category').forEach(b=>b.classList.toggle('active',b===category));renderIconGrid();return;}
-        const choice=e.target.closest('[data-icon-choice]');if(choice){const icon=choice.dataset.iconChoice,target=iconTarget?document.getElementById(iconTarget):null;if(target){target.value=icon;closeIcons();}else if(navigator.clipboard?.writeText){navigator.clipboard.writeText(icon).then(()=>showToast('Đã sao chép biểu tượng')).catch(()=>window.prompt('Sao chép biểu tượng:',icon));}else window.prompt('Sao chép biểu tượng:',icon);return;}
+        const choice=e.target.closest('[data-icon-choice]');if(choice){const icon=choice.dataset.iconChoice,target=iconTarget?document.getElementById(iconTarget):null;if(target){target.value=icon;target.dispatchEvent(new Event("input",{bubbles:true}));closeIcons();}else if(navigator.clipboard?.writeText){navigator.clipboard.writeText(icon).then(()=>showToast('Đã sao chép biểu tượng')).catch(()=>window.prompt('Sao chép biểu tượng:',icon));}else window.prompt('Sao chép biểu tượng:',icon);return;}
         const a=e.target.closest('[data-add]');if(a)openModal(a.dataset.add);
       });
       document.addEventListener('click',e=>{
@@ -314,7 +314,7 @@
           const g=data.groups.find(x=>x.id===Number(del.dataset.deleteGroup));
           if(g&&window.confirm(`Xóa nhóm “${g.name}”? Các giao dịch sẽ được giữ và chuyển sang chưa phân nhóm.`)){
             data.groups=data.groups.filter(x=>x.id!==g.id);data.transactions.filter(x=>x.groupId===g.id).forEach(x=>{x.groupId=null;x.category='';});
-            persist();render();openModal('groups');showToast('Đã xóa nhóm');
+            persist();render();openModal('groups',true);showToast('Đã xóa nhóm');
           }
         }
       });
@@ -325,7 +325,7 @@
         if(row&&value!==cell.dataset.original){row.values??={};row.values[cell.dataset.cellCol]=value;cell.textContent=value;persist();showToast('Đã lưu ô');}
       });
       document.addEventListener('keydown',e=>{if(!e.target.matches('.editable-cell'))return;if(e.key==='Enter'){e.preventDefault();e.target.blur();}if(e.key==='Escape'){e.target.textContent=e.target.dataset.original||'';e.target.blur();}});
-      document.getElementById('libraryButton').onclick=()=>openIconPicker();
+      document.getElementById('libraryButton')?.addEventListener('click',()=>openIconPicker());
       const backdrop=document.getElementById('modalBackdrop'), form=document.getElementById('modalForm');
       let modalReturnFocus=null;
       function closeModal(){backdrop.classList.remove('open');if(modalReturnFocus?.isConnected)modalReturnFocus.focus();modalReturnFocus=null;}
@@ -400,9 +400,11 @@
         }
         const journalItem=type==='edit-journal'?data.journal.find(x=>x.id===entityId):null;
         if(type==='groups'){
-          document.getElementById('modalTitle').textContent='Quản lý nhóm thu chi';
-          form.innerHTML=`${data.groups.map(g=>`<div class="group-list-row"><span>${safe(g.icon)}</span><strong>${safe(g.name)}</strong><small>${g.type==='income'?'Thu':g.type==='expense'?'Chi':'Thu và chi'}</small><button type="button" class="table-action" data-edit-group="${g.id}">Sửa</button><button type="button" class="table-action danger" data-delete-group="${g.id}">Xóa</button></div>`).join('')||'<div class="empty">Chưa có nhóm nào.</div>'}<div class="form-actions"><button type="button" class="secondary" id="closeGroups">Đóng</button><button type="button" class="primary" data-add="group">＋ Thêm nhóm</button></div>`;
-          form.onsubmit=e=>e.preventDefault();document.getElementById('closeGroups').onclick=closeModal;backdrop.classList.add('open');return;
+          const editing=entityId===true;
+          document.getElementById('modalTitle').textContent=editing?'Chỉnh sửa nhóm thu chi':'Nhóm thu chi';
+          form.innerHTML=`${data.groups.map(g=>`<div class="group-list-row"><span>${safe(g.icon)}</span><strong>${safe(g.name)}</strong><small>${g.type==='income'?'Thu':g.type==='expense'?'Chi':'Thu và chi'}</small>${editing?`<button type="button" class="table-action" data-edit-group="${g.id}">Sửa</button><button type="button" class="table-action danger" data-delete-group="${g.id}">Xóa</button>`:''}</div>`).join('')||'<div class="empty">Chưa có nhóm nào.</div>'}<div class="form-actions"><button type="button" class="secondary" id="closeGroups">${editing?'Xong':'Đóng'}</button>${editing?'<button type="button" class="primary" data-add="group">＋ Thêm nhóm</button>':'<button type="button" class="primary" id="toggleGroupsEdit">Chỉnh sửa</button>'}</div>`;
+          form.onsubmit=e=>e.preventDefault();document.getElementById('closeGroups').onclick=closeModal;
+          document.getElementById('toggleGroupsEdit')?.addEventListener('click',()=>openModal('groups',true));backdrop.classList.add('open');return;
         }
         const eventItem=type==='edit-event'?data.events.find(x=>x.id===entityId):null;
         const txItem=type==='edit-tx'?data.transactions.find(x=>x.id===entityId):null;
@@ -439,11 +441,16 @@
           fields=`<div class="form-row"><div class="field"><label for="fType">Loại khoản</label><select id="fType" name="type"><option value="expense" ${currentType==='expense'?'selected':''}>Chi</option><option value="income" ${currentType==='income'?'selected':''}>Thu</option></select></div><div class="field"><label for="fAmount">Số tiền (₫)</label><input id="fAmount" name="amount" type="text" inputmode="text" value="${txItem?new Intl.NumberFormat('en-US').format(txItem.amount):''}" required placeholder="1,000,000"><small>Nhập 1tr hoặc 1,000,000</small></div></div>
             <div class="field"><label for="fTitle">Tên khoản</label><input id="fTitle" name="title" value="${safe(txItem?.title||'')}" required></div>
             <div class="form-row"><div class="field"><label for="fDate">Ngày</label><input id="fDate" name="date" type="date" value="${txItem?.date||selected}" required></div><div class="field"><label for="fCategory">Nhóm</label><select id="fCategory" name="groupId"><option value="">Chưa phân nhóm</option>${data.groups.map(g=>`<option value="${g.id}" ${g.id===txItem?.groupId?'selected':''}>${safe(g.icon)} ${safe(g.name)}</option>`).join('')}</select></div></div>
-            <details class="inline-groups" id="inlineGroups"><summary>Chỉnh sửa nhóm thu chi</summary><div id="inlineGroupList"></div><button type="button" class="subtle-link" id="inlineGroupAdd">＋ Thêm nhóm</button><div class="inline-group-editor" id="inlineGroupEditor" hidden><input id="inlineGroupName" aria-label="Tên nhóm" placeholder="Tên nhóm"><input id="fInlineIcon" aria-label="Biểu tượng" value="🏷️" readonly><div class="group-editor-actions"><button type="button" class="secondary" data-icon-target="fInlineIcon">Chọn icon</button><button type="button" class="primary" id="inlineGroupSave">Lưu nhóm</button><button type="button" class="secondary" id="inlineGroupCancel">Hủy</button></div></div></details>
+            <button type="button" class="secondary" data-add="groups">Chỉnh sửa nhóm</button>
             <div class="field"><label for="fNote">Ghi chú</label><textarea id="fNote" name="note" rows="3" placeholder="Thêm thông tin để nhớ khoản này">${safe(txItem?.note||'')}</textarea></div>`;
         }
         if(type==='goal'||type==='edit-goal'){if(type==='edit-goal'&&!goalItem)return;title=goalItem?'Sửa mục tiêu dài hạn':'Tạo mục tiêu dài hạn';fields=`<div class="field"><label for="fTitle">Tên mục tiêu</label><input id="fTitle" name="title" value="${safe(goalItem?.title||'')}" required placeholder="Nhập tên mục tiêu"></div><div class="form-row"><div class="field"><label for="fCurrent">Đã hoàn thành</label><input id="fCurrent" name="current" type="number" min="0" value="${goalItem?.current||0}" required></div><div class="field"><label for="fTarget">Mục tiêu</label><input id="fTarget" name="target" type="number" min="1" value="${goalItem?.target||10}" required></div></div><div class="form-row"><div class="field"><label for="fUnit">Đơn vị</label><input id="fUnit" name="unit" value="${safe(goalItem?.unit||'lần')}" required placeholder="lần, buổi, cuốn, ₫"></div><div class="field"><label for="fDue">Ngày dự kiến</label><input id="fDue" name="due" type="date" value="${goalItem?.due||''}"></div></div><div class="icon-field"><label for="fIcon">Biểu tượng</label><input id="fIcon" name="icon" value="${safe(goalItem?.icon||'🎯')}" readonly><button type="button" class="secondary" data-icon-target="fIcon">Chọn từ kho 160+ icon</button></div>`;}
-        if(type==='update-goal'){if(!goalItem)return;title='Cập nhật tiến độ';const isMoney=goalItem.unit==='₫';fields=`<p class="form-hint">${safe(goalItem.title)} · mục tiêu ${isMoney?money(goalItem.target):`${goalItem.target} ${safe(goalItem.unit)}`}</p><div class="field"><label for="fCurrent">Đã hoàn thành đến nay</label><input id="fCurrent" name="current" type="number" min="0" step="1" value="${goalItem.current}" required></div>`;}
+        if((type==='goal'||type==='edit-goal') && document.body.dataset.view==='savings'){
+          title=goalItem?'Sửa mục tiêu tiết kiệm':'Tạo mục tiêu tiết kiệm';
+          const months=goalItem?.savingsMonths|| (goalItem?.due?Math.max(1,(Number(goalItem.due.slice(0,4))-new Date().getFullYear())*12+Number(goalItem.due.slice(5,7))-(new Date().getMonth()+1)):1);
+          fields=`<div class="field"><label for="fTitle">Tên mục tiêu</label><input id="fTitle" name="title" value="${safe(goalItem?.title||'')}" required></div><input type="hidden" name="current" value="${goalItem?.current||0}"><input type="hidden" id="fUnit" name="unit" value="₫"><div class="form-row"><div class="field"><label for="fTarget">Số tiền mục tiêu (₫)</label><input id="fTarget" name="target" type="text" inputmode="numeric" value="${new Intl.NumberFormat('en-US').format(goalItem?.target||0)}" required></div><div class="field"><label for="fMonths">Số tháng</label><input id="fMonths" name="months" type="number" min="1" max="1200" value="${months}" required></div></div><p class="saving-estimate" id="savingEstimate" aria-live="polite"></p><div class="icon-field"><label for="fIcon">Biểu tượng</label><input id="fIcon" name="icon" value="${safe(goalItem?.icon||'🎯')}" readonly><button type="button" data-icon-target="fIcon">Chọn</button></div>`;
+        }
+        if(type==='update-goal'){if(!goalItem)return;title='Cập nhật tiến độ';const isMoney=goalItem.unit==='₫';fields=`<p class="form-hint">${safe(goalItem.title)} · mục tiêu ${isMoney?money(goalItem.target):`${goalItem.target} ${safe(goalItem.unit)}`}</p><div class="field"><label for="fCurrent">${isMoney?'Số tiền đã tiết kiệm (₫)':'Đã hoàn thành đến nay'}</label><input id="fCurrent" name="current" ${isMoney?'type="text" inputmode="numeric"':'type="number" min="0" step="1"'} value="${isMoney?new Intl.NumberFormat('en-US').format(goalItem.current):goalItem.current}" required></div>`;}
         if(type==='project'||type==='edit-project'){
           if(type==='edit-project'&&!projectItem)return;title=projectItem?'Sửa dự án':'Tạo dự án';
           fields=`<div class="field"><label for="fTitle">Tên dự án</label><input id="fTitle" name="title" value="${safe(projectItem?.title||'')}" required></div><div class="field"><label for="fDetail">Mô tả</label><input id="fDetail" name="detail" value="${safe(projectItem?.detail||'')}"></div><div class="form-row"><div class="field"><label for="fStatus">Trạng thái</label><select id="fStatus" name="status">${data.statusSettings.map(st=>`<option value="${st.id}" ${(projectItem?.statusKey||'todo')===st.id?'selected':''}>${safe(st.name)}</option>`).join('')}</select></div><div class="field"><label for="fProgress">Tiến độ (%)</label><input id="fProgress" name="progress" type="number" min="0" max="100" value="${projectItem?.progress||0}" required></div></div><div class="form-row"><div class="field"><label for="fDue">Ngày</label><input id="fDue" name="due" type="date" value="${projectItem?.due||''}"></div><div class="icon-field"><label for="fIcon">Biểu tượng</label><input id="fIcon" name="icon" value="${safe(projectItem?.icon||'📌')}" readonly><button type="button" class="secondary" data-icon-target="fIcon">Kho icon</button></div></div>`;
@@ -453,6 +460,27 @@
         if(type==='quote'){title='Sửa câu hôm nay';fields=`<div class="field"><label for="fQuote">Lời nhắc của bạn</label><textarea id="fQuote" name="quote" rows="4" required>${safe(document.getElementById('dailyQuoteText').textContent)}</textarea></div>`;}
         document.getElementById('modalTitle').textContent=title;form.innerHTML=fields+`<div class="form-actions"><button type="button" class="secondary" id="cancelForm">Hủy</button><button class="primary" type="submit">Lưu lại</button></div>`;
         document.getElementById('cancelForm').onclick=closeModal;backdrop.classList.add('open');
+        form.querySelectorAll('.icon-field').forEach(field=>{
+          const input=field.querySelector('input[id]');if(!input)return;
+          field.querySelectorAll('label,button').forEach(el=>el.remove());input.hidden=true;
+          const button=document.createElement('button');button.type='button';button.className='icon-trigger';button.dataset.iconTarget=input.id;button.setAttribute('aria-label','Chọn biểu tượng');button.title='Chọn biểu tượng';button.textContent=input.value||'🏷️';field.append(button);
+          input.addEventListener('input',()=>{button.textContent=input.value;});
+        });
+        const savingMonths=form.querySelector('#fMonths'),savingTarget=savingMonths&&form.querySelector('#fTarget');
+        function savingDue(months){const d=new Date(),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+months);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d;}
+        function updateSavingEstimate(){
+          if(!savingMonths)return;
+          const months=Number(savingMonths.value),target=Number(savingTarget.value.replace(/,/g,''));
+          const out=form.querySelector('#savingEstimate');
+          if(!Number.isInteger(months)||months<1||months>1200||!Number.isFinite(target)||target<=0){out.textContent='Nhập số tiền và số tháng để tính mức tiết kiệm mỗi ngày.';return;}
+          const today=new Date();today.setHours(0,0,0,0);const due=goalItem?.due&&months===Number(savingMonths.defaultValue)?fromISO(goalItem.due):savingDue(months);due.setHours(0,0,0,0);
+          const days=Math.max(1,Math.round((due-today)/86400000));
+          out.textContent='Mỗi ngày cần '+money(Math.ceil(Math.max(0,target-Number(goalItem?.current||0))/days))+' để đạt mục tiêu vào '+dateShort(iso(due))+'.';
+        }
+        if(savingMonths){savingTarget.addEventListener('input',()=>{savingTarget.setCustomValidity('');const digits=savingTarget.value.replace(/\D/g,'').slice(0,15);savingTarget.value=digits?new Intl.NumberFormat('en-US').format(Number(digits)):'';updateSavingEstimate();});savingMonths.addEventListener('input',updateSavingEstimate);updateSavingEstimate();}
+        if(type==='update-goal'&&goalItem?.unit==='₫'){
+          const current=form.querySelector('#fCurrent');current.addEventListener('input',()=>{const digits=current.value.replace(/\D/g,'').slice(0,15);current.value=digits?new Intl.NumberFormat('en-US').format(Number(digits)):'';});
+        }
         const amountField=document.getElementById('fAmount');
         if(amountField){
           initInlineGroups();
@@ -484,9 +512,16 @@
             data.statusSettings.forEach(st=>{st.name=v['name_'+st.id].trim()||st.name;st.color=v['color_'+st.id];});
             data.projects.forEach(p=>p.status=statusById(p.statusKey).name);
           }
+          if(v.months&&savingMonths){
+            v.target=v.target.replace(/,/g,'');
+            if(!Number.isSafeInteger(Number(v.target))||Number(v.target)<=0){savingTarget.setCustomValidity('Nhập số tiền lớn hơn 0.');savingTarget.reportValidity();return;}
+            const initialMonths=Number(savingMonths.defaultValue);
+            v.due=goalItem?.due&&Number(v.months)===initialMonths?goalItem.due:iso(savingDue(Number(v.months)));v.unit='₫';
+          }
           if(type==='goal')data.goals.push({id:newId(),title:v.title.trim(),icon:v.icon,current:Number(v.current),target:Number(v.target),unit:v.unit.trim(),due:v.due});
           if(type==='edit-goal')Object.assign(goalItem,{title:v.title.trim(),icon:v.icon,current:Number(v.current),target:Number(v.target),unit:v.unit.trim(),due:v.due});
-          if(type==='update-goal')goalItem.current=Number(v.current);
+          if(v.months&&savingMonths){const saved=type==='goal'?data.goals[data.goals.length-1]:goalItem;saved.savingsMonths=Number(v.months);}
+          if(type==='update-goal')goalItem.current=Number(v.current.replace(/,/g,''));
           if(type==='project')data.projects.push({id:newId(),title:v.title.trim(),detail:v.detail.trim(),status:statusById(v.status).name,statusKey:v.status,progress:Number(v.progress),due:v.due,icon:v.icon});
           if(type==='edit-project')Object.assign(projectItem,{title:v.title.trim(),detail:v.detail.trim(),status:statusById(v.status).name,statusKey:v.status,progress:Number(v.progress),due:v.due,icon:v.icon});
           if(type==='table'||type==='edit-table'){
@@ -500,7 +535,7 @@
           if(type==='transaction'||type==='edit-tx'){setSelectedDate(v.date);document.getElementById('historyFilter').value='day';}
           if(type==='event'||type==='edit-event')setSelectedDate(v.date);
           persist();closeModal();render();
-          if(type==='group'||type==='edit-group'){openModal('groups');showToast('Đã lưu nhóm');return;}
+          if(type==='group'||type==='edit-group'){openModal('groups',true);showToast('Đã lưu nhóm');return;}
           if(type==='status-settings'){showToast('Đã lưu trạng thái');return;}
           showToast(type==='quote' ?'Đã lưu lời nhắc':type==='edit-tx'?'Đã cập nhật khoản thu chi':type==='transaction'?'Đã thêm khoản thu chi':type==='edit-event'?'Đã cập nhật kế hoạch':type==='event'?'Đã thêm vào kế hoạch':type==='edit-goal'||type==='update-goal'?'Đã cập nhật mục tiêu':type==='goal'?'Đã tạo mục tiêu':type==='edit-project'?'Đã cập nhật dự án':type==='project'?'Đã tạo dự án':type==='table'?'Đã tạo bảng':type==='edit-table'?'Đã cập nhật bảng':rowItem?'Đã cập nhật dòng':'Đã thêm dòng');
         };

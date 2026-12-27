@@ -23,14 +23,14 @@
       <button class="menu-card" type="button" data-open-account><strong>Tài khoản</strong><small>Đăng nhập và đồng bộ</small><span>›</span></button>
       <button class="menu-card" type="button" data-add="backup"><strong>Sao lưu dữ liệu</strong><small>Xuất hoặc nhập JSON</small><span>›</span></button>
       <button class="menu-card" type="button" data-add="groups"><strong>Nhóm thu chi</strong><small>Chỉnh sửa danh mục</small><span>›</span></button>
-      <button class="menu-card" type="button" id="personalIcons"><strong>Kho biểu tượng</strong><small>Xem biểu tượng có sẵn</small><span>›</span></button>
+
     </div>`);
   addPage('settings',heading('Phong cách')+`
     <section class="surface settings-panel"><h2>Màu chủ đạo</h2><div id="themeChoices" class="theme-choices"></div>
     <label class="settings-label">Màu tùy chọn <input type="color" id="customAccent"></label>
     <label class="settings-label">Cỡ chữ <select id="fontChoice"><option value="normal">Tiêu chuẩn</option><option value="large">Lớn</option></select></label>
     <label class="settings-label">Khoảng cách <select id="densityChoice"><option value="comfortable">Thoáng</option><option value="compact">Gọn</option></select></label></section>`);
-  addPage('budget',heading('Ngân sách')+'<section class="surface settings-panel"><form id="budgetForm" class="personal-form"><label>Tháng<input type="month" id="budgetMonth" required></label><label>Nhóm chi<select id="budgetGroup" required></select></label><label>Giới hạn (₫)<input id="budgetLimit" inputmode="numeric" required placeholder="1,000,000"></label><button class="primary">Lưu ngân sách</button><button type="button" class="secondary" id="budgetCancel" hidden>Hủy sửa</button></form></section><section class="surface settings-panel" id="budgetList"></section>');
+  addPage('budget',heading('Ngân sách')+'<section class="surface settings-panel"><form id="budgetForm" class="personal-form"><label>Tháng<input type="month" id="budgetMonth" required></label><label>Nhóm chi<select id="budgetGroup" required></select></label><button type="button" class="secondary" data-add="groups">Chỉnh sửa nhóm</button><label>Giới hạn (₫)<input id="budgetLimit" inputmode="numeric" required placeholder="1,000,000"></label><button class="primary">Lưu ngân sách</button><button type="button" class="secondary" id="budgetCancel" hidden>Hủy sửa</button></form></section><section class="surface settings-panel" id="budgetList"></section>');
   addPage('savings',heading('Mục tiêu tiết kiệm')+'<button class="primary" id="newSaving">＋ Tạo mục tiêu tiết kiệm</button><section class="surface settings-panel" id="savingList"></section>');
   const dialog=document.createElement('dialog');
   dialog.className='app-dialog personal-dialog';dialog.id='sheetDialog';
@@ -45,9 +45,9 @@
     <div class="money-switch" role="group" aria-label="Loại khoản"><button type="button" data-money-type="expense" aria-pressed="true">Tiền chi</button><button type="button" data-money-type="income" aria-pressed="false">Tiền thu</button></div>
     <div class="quick-fields"><label>Số tiền <span class="amount-wrap"><input id="quickAmount" inputmode="none" autocomplete="off" placeholder="0" aria-label="Số tiền"><span>₫</span></span></label>
     <label>Tên khoản<input id="quickName" maxlength="160" placeholder="Nhập tên khoản" required></label>
-    <label>Ngày<input id="quickDate" type="date" required></label></div>
+    <label>Ngày<span class="date-display"><span id="quickDateText" aria-hidden="true"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><input id="quickDate" type="date" aria-label="Ngày giao dịch" required></span></label></div>
     <button type="button" class="secondary desktop-pad-toggle" id="toggleQuickPad" aria-expanded="false" aria-controls="quickPad">Máy tính</button>
-    <div id="quickPad"></div><div class="quick-category-head"><strong>Nhóm</strong><button type="button" class="subtle-link" data-add="groups">Quản lý nhóm</button></div>
+    <div id="quickPad"></div><div class="quick-category-head"><strong>Nhóm</strong><button type="button" class="subtle-link" data-add="groups">Chỉnh sửa nhóm</button></div>
     <div id="quickGroups" class="quick-groups"></div>
     <label class="quick-note">Ghi chú (tùy chọn)<input id="quickNote" placeholder="Thêm ghi chú"></label>
     <p id="quickError" role="alert" class="personal-error" hidden></p>
@@ -180,15 +180,19 @@
       return '<article class="budget-row"><strong>'+safe(g.title)+'</strong><span>'+cash(g.current)+' / '+cash(g.target)+'</span><div class="budget-track"><i style="width:'+p+'%"></i></div><div><button class="secondary" data-update-goal="'+g.id+'">Tiến độ</button> <button class="secondary" data-edit-goal="'+g.id+'">Sửa</button></div></article>';
     }).join('')||'<p class="section-note">Chưa có mục tiêu tiết kiệm. Tạo mục tiêu với đơn vị ₫ để theo dõi ở đây.</p>';
   }
-  $('personalIcons').onclick=()=>$('libraryButton').click();
+
   document.addEventListener('click',e=>{
     const route=e.target.closest('[data-route]');if(route){e.preventDefault();B.activate(route.dataset.route);window.scrollTo(0,0);}
   });
+  let lastSelectedDate='';
+  function syncDateDisplay(){const parts=$('quickDate').value.split('-');$('quickDateText').textContent=parts.length===3?parts.reverse().join('/'):'Chọn ngày';}
+  $('quickDate').addEventListener('input',syncDateDisplay);$('quickDate').addEventListener('change',syncDateDisplay);
+  $('quickDate').addEventListener('click',e=>{try{e.currentTarget.showPicker?.();}catch{}});
   function pageChanged(page){
     document.body.dataset.view=page;
     document.querySelectorAll('.personal-tabs [data-route]').forEach(b=>{const on=b.dataset.route===page;b.classList.toggle('active',on);b.setAttribute('aria-current',on?'page':'false');});
     if(page==='finance'){
-      $('quickDate').value=B.getSelected();showGroups();renderChart();
+      lastSelectedDate=B.getSelected();$('quickDate').value=lastSelectedDate;syncDateDisplay();showGroups();renderChart();
     }
     if(page==='budget')renderBudget();
     if(page==='savings')renderSavings();
@@ -196,6 +200,7 @@
     window.scrollTo(0,0);
   }
   function refresh(){
+    if(B.getSelected()!==lastSelectedDate){lastSelectedDate=B.getSelected();$('quickDate').value=lastSelectedDate;syncDateDisplay();}
     showGroups();renderChart();renderSavings();
     window.DoiSheets?.refresh();
     if(document.body.dataset.view==='budget')renderBudget();
