@@ -1,0 +1,98 @@
+:root {
+  --doi-nav: #142237;
+  --doi-blue: #2458d3;
+  --doi-blue-soft: #e5edff;
+  --doi-text: #172338;
+  --doi-muted: #526277;
+  --doi-line: #d5dce6;
+  --doi-paper: #f2f4f8;
+  --doi-surface: #fffefa;
+}
+[hidden] { display: none !important; }
+body { background: var(--doi-paper); color: var(--doi-text); }
+.sidebar { background: var(--doi-nav); }
+.nav { gap: 6px; }
+.nav button { min-height: 44px; font-size: 14px; color: #d0d9e7; }
+.nav button.active, .nav button.active:hover {
+  background: #30476b; color: #fff; box-shadow: inset 3px 0 #f4d53c;
+}
+.nav-icon { display: inline-grid; place-items: center; flex: 0 0 20px; }
+.nav-icon svg, .account-trigger svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.topline { gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--doi-line); margin-bottom: 24px; }
+.account-trigger {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 15px; border: 1px solid var(--doi-line);
+  border-radius: 12px; color: var(--doi-text); background: var(--doi-surface); font-weight: 650;
+}
+.account-trigger:hover, .secondary:hover { background: var(--doi-blue-soft); }
+.surface, .journal-capture, .journal-entry { border-color: var(--doi-line); }
+.primary { background: var(--doi-blue); color: #fff; box-shadow: 0 3px 0 #183a96; }
+.greeting h1, .page-heading h1 { letter-spacing: -.045em; }
+.section-note, .greeting p, .page-heading p { color: var(--doi-muted); }
+.modal-backdrop { background: rgba(12, 24, 42, .58); }
+.modal { border-radius: 18px; background: var(--doi-surface); box-shadow: 0 18px 60px rgba(12,24,42,.22); }
+.close-btn, .dialog-close { min-width: 44px; min-height: 44px; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 3px solid #386ae3; outline-offset: 2px;
+}
+.app-dialog {
+  width: min(440px, calc(100vw - 32px)); max-height: min(88dvh, 760px); overflow: auto;
+  padding: 24px; border: 1px solid var(--doi-line); border-radius: 20px;
+  background: var(--doi-surface); color: var(--doi-text); box-shadow: 0 18px 60px rgba(12,24,42,.22);
+}
+.app-dialog::backdrop { background: rgba(12,24,42,.58); }
+.dialog-heading { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.dialog-heading h2 { margin: 0; font-size: 24px; letter-spacing: -.035em; }
+.dialog-eyebrow { color: var(--doi-muted); font-size: 13px; margin: 0 0 4px; }
+.dialog-close { border: 0; border-radius: 12px; background: #e9edf4; color: var(--doi-text); font-size: 22px; }
+.account-status { padding: 10px 12px; border: 1px solid var(--doi-line); border-radius: 10px; background: #edf2fc; color: #263e6b; font-size: 14px; line-height: 1.45; }
+.account-section { display: grid; gap: 10px; }
+.account-section p { line-height: 1.5; margin: 3px 0; }
+.account-section label, .config-details label { font-size: 14px; font-weight: 650; }
+.account-section input, .config-details input {
+  width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--doi-line);
+  border-radius: 9px; padding: 9px 12px; font: inherit; background: #fff; color: var(--doi-text);
+}
+.account-section button, .more-dialog > button { min-height: 44px; }
+.account-email { overflow-wrap: anywhere; font-weight: 650; }
+.config-details, .account-options { border: 1px solid var(--doi-line); border-radius: 12px; padding: 12px; }
+.config-details summary { cursor: pointer; font-weight: 600; }
+.config-details[open] { display: grid; gap: 8px; }
+.config-details small, .pending-label { color: var(--doi-muted); font-size: 13px; }
+.account-options { display: grid; gap: 8px; }
+.more-dialog { display: none; }
+.more-dialog[open] { display: grid; gap: 10px; }
+.mobile-more { display: none !important; }
+@media (min-width: 701px) {
+  .sidebar { padding-top: 28px; }
+  .nav-label { padding-bottom: 12px; }
+  .overview-grid { gap: 22px; }
+}
+@media (min-width: 701px) and (max-width: 980px) {
+  .nav button { font-size: 13px; padding-left: 8px; gap: 8px; }
+}
+@media (max-width: 700px) {
+  .app { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .sidebar { height: calc(66px + env(safe-area-inset-bottom)); }
+  .nav { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  .nav button[data-page="tables"], .nav button[data-page="journal"] { display: none; }
+  .nav .mobile-more { display: flex !important; }
+  .nav button { min-height: 50px; padding: 4px 1px; gap: 3px; font-size: 11px; }
+  .nav button.active { box-shadow: inset 0 2px #f4d53c; }
+  main { padding-top: calc(58px + env(safe-area-inset-top)); }
+  .sidebar .brand { top: calc(8px + env(safe-area-inset-top)); }
+  .topline { margin-bottom: 20px; padding-bottom: 10px; gap: 4px; }
+  .date-switch { gap: 3px; }
+  .date-switch .icon-btn { width: 30px; height: 36px; }
+  .top-date { padding: 5px 2px; font-size: 12px; }
+  .today-btn { padding: 5px; font-size: 11px; }
+  .account-trigger { min-width: 44px; padding: 0 9px; }
+  .account-trigger #accountBadge { display: none; }
+  .app-dialog { width: calc(100vw - 24px); padding: 18px; }
+  .modal-backdrop { padding: 12px; }
+  .modal { max-height: 88dvh; }
+  input, select, textarea { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

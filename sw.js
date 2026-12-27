@@ -1,6 +1,6 @@
 const PREFIX = 'doi-offline-' + new URL(self.registration.scope).pathname + '-';
-const CACHE = PREFIX + 'v1';
-const FILES = ['./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./apple-touch-icon.png'];
+const CACHE = PREFIX + 'v2';
+const FILES = ['./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./apple-touch-icon.png','./ui.css','./cloud-config.js','./cloud.js','./app.js','./register-sw.js'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });
@@ -9,11 +9,15 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
-  if (event.request.mode === 'navigate') {
+  if (event.request.mode === 'navigate' || /\.(js|css)$/.test(new URL(event.request.url).pathname)) {
     event.respondWith(fetch(event.request).then(response => {
-      if (response.ok) { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put('./index.html',copy)); }
+      if (response.ok) {
+        const copy = response.clone();
+        const key = event.request.mode === 'navigate' ? './index.html' : event.request;
+        event.waitUntil(caches.open(CACHE).then(cache => cache.put(key,copy)));
+      }
       return response;
-    }).catch(() => caches.match('./index.html')));
+    }).catch(() => caches.match(event.request.mode === 'navigate' ? './index.html' : event.request)));
   } else {
     event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request)));
   }
