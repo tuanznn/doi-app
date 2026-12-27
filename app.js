@@ -218,9 +218,9 @@
         if(edit){openModal('edit-journal',Number(edit.dataset.journalEdit));return;}
         if(del&&window.confirm('Xóa ghi chép này?')){data.journal=data.journal.filter(x=>x.id!==Number(del.dataset.journalDelete));persist();renderJournal();showToast('Đã xóa ghi chép');}
       });
-      function render(){renderHome();renderCalendar();renderFinanceCalendar();renderGoals();renderFinance();renderProjects();renderTables();renderQuote();renderJournal();}
+      function render(){renderHome();renderCalendar();renderFinanceCalendar();renderGoals();renderFinance();renderProjects();renderTables();renderQuote();renderJournal();window.DoiEnhance?.refresh();}
       function showToast(text){const el=document.getElementById('toast');el.textContent=text;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2100);}
-      function activate(page,record=true){if(!document.getElementById('page-'+page))return;document.querySelectorAll('.nav button[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===page);if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});document.getElementById('moreButton').classList.toggle('active',['journal','tables'].includes(page));if(record&&location.hash!=='#'+page)history.pushState(null,'','#'+page);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));if(page==='planning'){viewedMonth=new Date(fromISO(selected).getFullYear(),fromISO(selected).getMonth(),1);renderCalendar();}if(page==='finance'){financeMonth=new Date(fromISO(selected).getFullYear(),fromISO(selected).getMonth(),1);renderFinanceCalendar();} }
+      function activate(page,record=true){if(!document.getElementById('page-'+page))return;document.querySelectorAll('.nav button[data-page]').forEach(b=>{const navPage=['planning','goals'].includes(page)?'journal':['tables','budget','savings','settings'].includes(page)?'menu':page;b.classList.toggle('active',b.dataset.page===navPage);if(b.dataset.page===navPage)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});document.getElementById('moreButton').classList.toggle('active',['journal','tables'].includes(page));if(record&&location.hash!=='#'+page)history.pushState(null,'','#'+page);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));window.DoiEnhance?.pageChanged(page);if(page==='planning'){viewedMonth=new Date(fromISO(selected).getFullYear(),fromISO(selected).getMonth(),1);renderCalendar();}if(page==='finance'){financeMonth=new Date(fromISO(selected).getFullYear(),fromISO(selected).getMonth(),1);renderFinanceCalendar();} }
       // Date picker shared by the header and project dates.
       const pop=document.getElementById('datePopover'),popMonth=document.getElementById('popMonth'),popYear=document.getElementById('popYear');
       let popView, popValue, popCallback, popAnchor;
@@ -524,6 +524,7 @@
         if(e.shiftKey&&(document.activeElement===items[0]||!layer.contains(document.activeElement))){e.preventDefault();items.at(-1).focus();}
         else if(!e.shiftKey&&(document.activeElement===items.at(-1)||!layer.contains(document.activeElement))){e.preventDefault();items[0].focus();}
       });
+      window.DoiBridge={data,persist,render,activate,openModal,showToast,getSelected:()=>selected,setSelected:s=>{setSelectedDate(s);render();}};
       render();
       if(['home','planning','finance','goals','tables','journal'].includes(location.hash.slice(1)))activate(location.hash.slice(1),false);
       setInterval(renderQuote,60000);

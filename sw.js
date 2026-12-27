@@ -1,6 +1,6 @@
 const PREFIX = 'doi-offline-' + new URL(self.registration.scope).pathname + '-';
-const CACHE = PREFIX + 'v2';
-const FILES = ['./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./apple-touch-icon.png','./ui.css','./cloud-config.js','./cloud.js','./app.js','./register-sw.js'];
+const CACHE = PREFIX + 'v3-personal';
+const FILES = ['./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./apple-touch-icon.png','./ui.css','./cloud-config.js','./cloud.js','./app.js','./register-sw.js','./personal.css','./personal.js','./sheets.js'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });
