@@ -95,3 +95,47 @@ body .overview-highlights>div span,body .month-kpi span{font-size:14px}
 html[data-personal-font=large] :is(.studio,.page,.modal,#sideNav) :is(button,label,small,p):not(.day-cell){font-size:1.04rem}
 html[data-night=true] body .top-date,html[data-night=true] body .quick-note input,html[data-night=true] body .page .miniDate,html[data-night=true] body .page .amount-wrap{color:var(--fg);background:var(--card)}
 html[data-night=true] .page :is(.month-kpi,.overview-highlights>div,.journal-entry,.budget-row,.menu-card,.card-heading,.money-card,.day-card,.day-cell,.day-number,.table-toolbar,.sheet-toolbar){background:var(--card)!important;color:var(--fg)!important}
+
+/* Phone layouts. Keep native pinch zoom and prevent focus zoom. */
+@media (max-width:700px), (pointer:coarse) and (max-height:500px) {
+ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ #page-journal .journal-capture>details,.journal-capture-foot small{display:none!important}
+ .journal-capture-foot button.primary{width:100%;min-height:46px}
+ body :is(#page-journal,#page-finance,.journal-capture,.modal) :is(input:not(#quickAmount),select,textarea){font-size:16px!important;min-width:0;max-width:100%;box-sizing:border-box}
+}
+@media (max-width:700px){
+ .app,body .app main,#page-finance,#page-journal,#page-finance>.surface,#quickMoneyForm,.quick-fields,.quick-note,.amount-wrap,#quickPad,.number-pad,.pad-keys,.finance-layout,.finance-side,.journal-capture,.journal-tools{box-sizing:border-box;min-width:0;width:100%;max-width:100%;margin-inline:auto}
+ body[data-view=finance] .app main{padding-inline:max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
+ #quickMoneyForm{grid-template-columns:minmax(0,1fr) minmax(0,clamp(114px,32vw,145px))}
+ #quickMoneyForm .money-switch button{min-width:0;padding-inline:2px}
+ #quickMoneyForm .miniDate,.quick-note,.quick-fields label{grid-template-columns:minmax(0,1fr)}
+ .miniDate .date-display{min-width:0;justify-content:center;padding-inline:4px;gap:4px;white-space:nowrap;overflow:hidden}
+ #quickDate{min-width:0!important;padding:0!important;-webkit-appearance:none;appearance:none}
+ #quickNote,#quickAmount,.journal-title-input,.journal-capture textarea{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+ #quickGroups button{min-width:0;overflow-wrap:anywhere}
+ #page-finance .finance-date-controls{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 36px;gap:5px;min-width:0;width:100%}
+ .finance-date-controls>*{width:100%;min-width:0;padding-inline:2px!important}
+ #financeDatePick{grid-column:1/-1;min-height:44px}
+ #page-finance :is(.calendar-head,.card-heading,.finance-day-head,.history-tools,.total-line){flex-wrap:wrap;min-width:0;max-width:100%;overflow-wrap:anywhere}
+ #page-finance :is(.calendar-month-totals,.finance-layout,.finance-side,.chart-legend,.day-sums){grid-template-columns:minmax(0,1fr)}
+ #page-finance .calendar-month-totals>div{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+ #page-finance .calendar-month-totals strong{font-size:14px}
+ #page-finance .tx-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px}
+ #page-finance .tx-icon{grid-row:1/3}
+ #page-finance .tx-name{grid-column:2;overflow-wrap:anywhere}
+ #page-finance .tx-amount{grid-row:2;grid-column:2;white-space:normal;overflow-wrap:anywhere}
+ #page-finance .tx-actions{grid-column:3;grid-row:1/3}
+ #page-finance .tx-actions button{width:36px;height:40px}
+ #page-finance :is(.chart-legend,.journal-entry,.tx-name,.finance-side,.finance-total,.history-tools,.day-cell,.day-sums,.journal-entry-text),#page-journal :is(.journal-entry-title,.journal-entry-text){min-width:0;overflow-wrap:anywhere}
+ #page-finance .chart-legend>div{grid-template-columns:10px minmax(0,1fr) minmax(0,45%);gap:7px}
+ #page-finance .chart-legend>div>:last-child{text-align:right}
+ #page-finance .finance-list{padding:14px}
+ #page-journal .personal-tabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #page-journal .personal-tabs button{padding-inline:0}
+ .nav{max-width:100%;box-sizing:border-box}
+}
+@media(max-width:360px){
+ #quickMoneyForm{grid-template-columns:minmax(0,1fr) 106px}
+ #quickMoneyForm .money-switch button{font-size:12px!important}
+ #page-finance .finance-date-controls select{letter-spacing:-.5px}
+}

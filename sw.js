@@ -1,5 +1,5 @@
 const PREFIX = 'doi-offline-' + new URL(self.registration.scope).pathname + '-';
-const CACHE = PREFIX + 'v5-studio';
+const CACHE = PREFIX + 'v5.1-mobile';
 const FILES = ['./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./apple-touch-icon.png','./ui.css','./cloud-config.js','./cloud.js','./app.js','./register-sw.js','./personal.css','./personal.js','./sheets.js','./studio.js','./studio.css'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
@@ -22,3 +22,4 @@ self.addEventListener('fetch', event => {
     event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request)));
   }
 });
+
