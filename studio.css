@@ -187,3 +187,20 @@ html[data-night=true] .page :is(.month-kpi,.overview-highlights>div,.journal-ent
  .habit-card-head{gap:8px}
  .habit-date{font-size:12px}
 }
+
+/* Focused navigation and reusable numeric entry. */
+#page-planning,#page-goals,#page-tables,#page-workspace,#page-board,#page-home>.projects-overview,#page-home>.overview-grid{display:none!important}
+.saving-duration53{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.saving-duration53>input{min-width:0;width:100%}
+.saving-duration53>select{min-width:80px;font-size:16px}
+.numeric-pad53{grid-column:1/-1;width:min(100%,380px);box-sizing:border-box;background:var(--soft);border:1px solid var(--stroke);padding:10px;border-radius:16px;margin:10px auto;color:var(--fg)}
+.numeric-head53{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px}
+.numeric-head53 strong{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.numeric-head53 button{background:var(--tone);color:white;border:0;border-radius:10px;padding:8px 14px;min-height:40px;font-size:14px}
+.numeric-keys53{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.numeric-keys53 button{min-height:46px;font-size:23px;font-weight:600;border:0;border-radius:10px;background:var(--card);color:var(--fg);touch-action:manipulation}
+.numeric-keys53 [data-number53=clear]{grid-column:1/-1;min-height:38px;font-size:14px;background:transparent;color:var(--sub)}
+.numeric-pad53 button:active{background:var(--tone);color:white}
+.numeric-pad53 button:focus-visible{outline:2px solid var(--tone);outline-offset:2px}
+body .modal:has(.numeric-pad53:not([hidden])){max-height:calc(100dvh - 32px);overflow-y:auto}
+@media(max-width:700px){.numeric-pad53{padding:8px;margin:8px auto}.numeric-keys53 button{min-height:44px}.saving-duration53{grid-template-columns:minmax(0,1fr) 90px}}

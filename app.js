@@ -449,7 +449,7 @@ input.after(details);f.elements.photo.onchange=async e=>{const file=e.target.fil
 
       function showToast(text){const el=document.getElementById('toast');el.textContent=text;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2100);}
 
-      function activate(page,record=true){if(!document.getElementById('page-'+page))return;document.querySelectorAll('.nav button[data-page]').forEach(b=>{const navPage=['planning','goals'].includes(page)?'journal':['tables','budget','savings','settings'].includes(page)?'menu':page;b.classList.toggle('active',b.dataset.page===navPage);if(b.dataset.page===navPage)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});document.getElementById('moreButton').classList.toggle('active',['journal','tables'].includes(page));if(record&&location.hash!=='#'+page)history.pushState(null,'','#'+page);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));window.DoiEnhance?.pageChanged(page);if(page==='planning'){viewedMonth=new Date(fromISO(selected).getFullYear(),fromISO(selected).getMonth(),1);renderCalendar();}if(page==='finance'){financeMonth=new Date(fromISO(selected).getFullYear(),fromISO(selected).getMonth(),1);renderFinanceCalendar();} }
+      function activate(page,record=true){if(['planning','goals','tables','workspace','board'].includes(page))page='home';if(!document.getElementById('page-'+page))return;document.querySelectorAll('.nav button[data-page]').forEach(b=>{const navPage=['planning','goals'].includes(page)?'journal':['tables','budget','savings','settings'].includes(page)?'menu':page;b.classList.toggle('active',b.dataset.page===navPage);if(b.dataset.page===navPage)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});document.getElementById('moreButton').classList.toggle('active',['journal','tables'].includes(page));if(record&&location.hash!=='#'+page)history.pushState(null,'','#'+page);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));window.DoiEnhance?.pageChanged(page);if(page==='planning'){viewedMonth=new Date(fromISO(selected).getFullYear(),fromISO(selected).getMonth(),1);renderCalendar();}if(page==='finance'){financeMonth=new Date(fromISO(selected).getFullYear(),fromISO(selected).getMonth(),1);renderFinanceCalendar();} }
 
       // Date picker shared by the header and project dates.
 
@@ -904,9 +904,9 @@ input.after(details);f.elements.photo.onchange=async e=>{const file=e.target.fil
 
           title=goalItem?'Sửa mục tiêu tiết kiệm':'Tạo mục tiêu tiết kiệm';
 
-          const months=goalItem?.savingsMonths|| (goalItem?.due?Math.max(1,(Number(goalItem.due.slice(0,4))-new Date().getFullYear())*12+Number(goalItem.due.slice(5,7))-(new Date().getMonth()+1)):1);
+          const months=goalItem?.savingDuration||goalItem?.savingsMonths|| (goalItem?.due?Math.max(1,(Number(goalItem.due.slice(0,4))-new Date().getFullYear())*12+Number(goalItem.due.slice(5,7))-(new Date().getMonth()+1)):1);
 
-          fields=`<div class="field"><label for="fTitle">Tên mục tiêu</label><input id="fTitle" name="title" value="${safe(goalItem?.title||'')}" required></div><input type="hidden" name="current" value="${goalItem?.current||0}"><input type="hidden" id="fUnit" name="unit" value="₫"><div class="form-row"><div class="field"><label for="fTarget">Số tiền mục tiêu (₫)</label><input id="fTarget" name="target" type="text" inputmode="numeric" value="${new Intl.NumberFormat('en-US').format(goalItem?.target||0)}" required></div><div class="field"><label for="fMonths">Số tháng</label><input id="fMonths" name="months" type="number" min="1" max="1200" value="${months}" required></div></div><p class="saving-estimate" id="savingEstimate" aria-live="polite"></p><div class="icon-field"><label for="fIcon">Biểu tượng</label><input id="fIcon" name="icon" value="${safe(goalItem?.icon||'🎯')}" readonly><button type="button" data-icon-target="fIcon">Chọn</button></div>`;
+          fields=`<div class="field"><label for="fTitle">Tên mục tiêu</label><input id="fTitle" name="title" value="${safe(goalItem?.title||'')}" required></div><input type="hidden" name="current" value="${goalItem?.current||0}"><input type="hidden" id="fUnit" name="unit" value="₫"><div class="form-row"><div class="field"><label for="fTarget">Số tiền mục tiêu (₫)</label><input id="fTarget" name="target" type="text" inputmode="numeric" value="${new Intl.NumberFormat('en-US').format(goalItem?.target||0)}" required></div><div class="field"><label for="fMonths">Thời hạn</label><div class="saving-duration53"><input id="fMonths" name="months" type="number" min="1" max="${goalItem?.savingPeriod==='day'?36600:1200}" value="${months}" required aria-label="Số ngày hoặc tháng"><select id="savingPeriod53" name="savingPeriod" aria-label="Đơn vị thời hạn"><option value="month">Tháng</option><option value="day" ${goalItem?.savingPeriod==='day'?'selected':''}>Ngày</option></select></div></div></div><p class="saving-estimate" id="savingEstimate" aria-live="polite"></p><div class="icon-field"><label for="fIcon">Biểu tượng</label><input id="fIcon" name="icon" value="${safe(goalItem?.icon||'🎯')}" readonly><button type="button" data-icon-target="fIcon">Chọn</button></div>`;
 
         }
 
@@ -944,7 +944,9 @@ input.after(details);f.elements.photo.onchange=async e=>{const file=e.target.fil
 
         const savingMonths=form.querySelector('#fMonths'),savingTarget=savingMonths&&form.querySelector('#fTarget');
 
-        function savingDue(months){const d=new Date(),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+months);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d;}
+        const savingPeriod=form.querySelector('#savingPeriod53');
+        const originalPeriod=goalItem?.savingPeriod||'month';
+        function savingDue(months){const d=new Date(),day=d.getDate();if(savingPeriod?.value==='day'){d.setDate(day+months);return d;}d.setDate(1);d.setMonth(d.getMonth()+months);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d;}
 
         function updateSavingEstimate(){
 
@@ -954,9 +956,9 @@ input.after(details);f.elements.photo.onchange=async e=>{const file=e.target.fil
 
           const out=form.querySelector('#savingEstimate');
 
-          if(!Number.isInteger(months)||months<1||months>1200||!Number.isFinite(target)||target<=0){out.textContent='Nhập số tiền và số tháng để tính mức tiết kiệm mỗi ngày.';return;}
+          if(!Number.isInteger(months)||months<1||months>Number(savingMonths.max)||!Number.isFinite(target)||target<=0){out.textContent='Nhập số tiền và thời hạn để tính mức tiết kiệm mỗi ngày.';return;}
 
-          const today=new Date();today.setHours(0,0,0,0);const due=goalItem?.due&&months===Number(savingMonths.defaultValue)?fromISO(goalItem.due):savingDue(months);due.setHours(0,0,0,0);
+          const today=new Date();today.setHours(0,0,0,0);const due=goalItem?.due&&months===Number(savingMonths.defaultValue)&&savingPeriod.value===originalPeriod?fromISO(goalItem.due):savingDue(months);due.setHours(0,0,0,0);
 
           const days=Math.max(1,Math.round((due-today)/86400000));
 
@@ -964,7 +966,7 @@ input.after(details);f.elements.photo.onchange=async e=>{const file=e.target.fil
 
         }
 
-        if(savingMonths){savingTarget.addEventListener('input',()=>{savingTarget.setCustomValidity('');const digits=savingTarget.value.replace(/\D/g,'').slice(0,15);savingTarget.value=digits?new Intl.NumberFormat('en-US').format(Number(digits)):'';updateSavingEstimate();});savingMonths.addEventListener('input',updateSavingEstimate);updateSavingEstimate();}
+        if(savingMonths){savingTarget.addEventListener('input',()=>{savingTarget.setCustomValidity('');const digits=savingTarget.value.replace(/\D/g,'').slice(0,15);savingTarget.value=digits?new Intl.NumberFormat('en-US').format(Number(digits)):'';updateSavingEstimate();});savingMonths.addEventListener('input',updateSavingEstimate);savingPeriod.addEventListener('change',()=>{savingMonths.max=savingPeriod.value==='day'?36600:1200;updateSavingEstimate()});updateSavingEstimate();}
 
         if(type==='update-goal'&&goalItem?.unit==='₫'){
 
@@ -1042,7 +1044,7 @@ input.after(details);f.elements.photo.onchange=async e=>{const file=e.target.fil
 
             const initialMonths=Number(savingMonths.defaultValue);
 
-            v.due=goalItem?.due&&Number(v.months)===initialMonths?goalItem.due:iso(savingDue(Number(v.months)));v.unit='₫';
+            v.due=goalItem?.due&&Number(v.months)===initialMonths&&v.savingPeriod===originalPeriod?goalItem.due:iso(savingDue(Number(v.months)));v.unit='₫';
 
           }
 
@@ -1050,7 +1052,7 @@ input.after(details);f.elements.photo.onchange=async e=>{const file=e.target.fil
 
           if(type==='edit-goal')Object.assign(goalItem,{title:v.title.trim(),icon:v.icon,current:Number(v.current),target:Number(v.target),unit:v.unit.trim(),due:v.due});
 
-          if(v.months&&savingMonths){const saved=type==='goal'?data.goals[data.goals.length-1]:goalItem;saved.savingsMonths=Number(v.months);}
+          if(v.months&&savingMonths){const saved=type==='goal'?data.goals[data.goals.length-1]:goalItem;saved.savingDuration=Number(v.months);saved.savingPeriod=v.savingPeriod;if(v.savingPeriod==='month')saved.savingsMonths=Number(v.months);else delete saved.savingsMonths;}
 
           if(type==='update-goal')goalItem.current=Number(v.current.replace(/,/g,''));
 

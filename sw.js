@@ -1,6 +1,6 @@
 const PREFIX = 'doi-offline-' + new URL(self.registration.scope).pathname + '-';
 
-const CACHE = PREFIX + 'v5.2-habits';
+const CACHE = PREFIX + 'v5.3-simple';
 
 const FILES = ['./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./apple-touch-icon.png','./ui.css','./cloud-config.js','./cloud.js','./app.js','./register-sw.js','./personal.css','./personal.js','./sheets.js','./studio.js','./studio.css'];
 
