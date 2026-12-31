@@ -65,7 +65,7 @@ function report(){
  ${rows.slice().reverse().map(x=>row(dateText(x.date)+' · '+esc(x.title),money(x.type==='income'?x.amount:-x.amount))).join('')}`
 }
 function draw(){
- const k=document.body.dataset.view,el=$('v-'+k);if(!el)return;
+ const k=document.body.dataset.view,el=$('v-'+k);if(!el)return;if(k==='habits'&&window.DoiHabits){window.DoiHabits.render();return}
  if(k==='report')el.innerHTML=report();
  if(k==='wallets')el.innerHTML=d.wallets.map(w=>row(esc(w),money(net(d.transactions.filter(x=>(x.wallet||'Ví chính')===w))+d.moves.reduce((n,m)=>n+(m.to===w?m.amount:m.from===w?-m.amount:0),0)))).join('')+form('wallet',field('name','Tên ví'))+
  (d.wallets.length>1?form('move','<label>Từ<select name="from">'+options(d.wallets)+'</select></label><label>Sang<select name="to">'+options(d.wallets)+'</select></label>'+field('amount','Số tiền','number'),'Chuyển tiền'):'')+
@@ -140,3 +140,66 @@ let touch;document.addEventListener('touchstart',e=>{touch=e.touches[0]},{passiv
 document.addEventListener('touchend',e=>{if(!touch||!matchMedia('(max-width:700px)').matches)return;const dx=e.changedTouches[0].clientX-touch.clientX,dy=e.changedTouches[0].clientY-touch.clientY;if(Math.abs(dx)<75||Math.abs(dx)<2*Math.abs(dy))return;const t=e.target.closest('.tx-row');if(t)t.querySelector(dx<0?'[data-delete-tx]':'[data-edit-tx]')?.click();else if(e.target.closest('.miniDate')){let day=new Date($('quickDate').value+'T12:00');day.setDate(day.getDate()+(dx<0?1:-1));$('quickDate').value=iso(day);$('quickDate').dispatchEvent(new Event('change'))}else if(e.target.closest('.month-overview'))$(dx<0?'homeNextMonth':'homePrevMonth').click()},{passive:true});
 })();
 
+
+(() => {
+  const B=window.DoiBridge, data=B.data, host=document.getElementById('v-habits');
+  const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  const date=s=>new Date(Number(s.slice(0,4)),Number(s.slice(5,7))-1,Number(s.slice(8,10)),12);
+  const now=()=>iso(new Date()), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  const short=s=>s.split('-').reverse().join('/'), names=['T2','T3','T4','T5','T6','T7','CN'];
+  const shift=(s,n)=>{const d=date(s);d.setDate(d.getDate()+n);return iso(d)};
+  let cursor=now(), view='month', editing=null, creating=false;
+  const days=h=>[...new Set((h.days||[]).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)))].sort();
+  const start=h=>h.startDate||days(h)[0]||now();
+  const period=h=>h.period==='month'?'month':'day';
+  let migrated=false;for(const h of data.habits){if(!h.startDate){h.startDate=start(h);migrated=true}if(!h.period){h.period='day';migrated=true}}if(migrated)B.persist();
+  const count=(h,month)=>days(h).filter(s=>s.startsWith(month)&&s>=start(h)&&s<=now()).length;
+  function monthDays(month){return new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()}
+  function goal(h,month){const end=month+'-'+monthDays(month),first=month+'-01',begin=start(h)>first?start(h):first;
+    const available=begin>end?0:monthDays(month)-Number(begin.slice(8))+1;
+    return period(h)==='month'?Math.min(Number(h.targetDays)||1,available):available;
+  }
+  function range(){if(view==='month'){const first=cursor.slice(0,7)+'-01',offset=(date(first).getDay()+6)%7;return {from:shift(first,-offset),length:Math.ceil((offset+monthDays(cursor.slice(0,7)))/7)*7}}
+    return {from:shift(cursor,-((date(cursor).getDay()+6)%7)),length:7};}
+  function form(h){return `<form id="habitForm52"><h2>${h?'Sửa thói quen':'Thói quen mới'}</h2><div class="habit-fields"><label>Tên thói quen<input name="name" required maxlength="120" value="${esc(h?.name||'')}" placeholder="Nhập tên thói quen"></label><label>Ngày bắt đầu<input name="start" type="date" required value="${h?start(h):now()}"></label><label>Mục tiêu<select name="period"><option value="day" ${!h||period(h)==='day'?'selected':''}>Hằng ngày</option><option value="month" ${h&&period(h)==='month'?'selected':''}>Theo tháng</option></select></label><label id="habitTarget52" ${!h||period(h)==='day'?'hidden':''}>Số ngày hoàn thành / tháng<input name="target" type="number" min="1" max="31" step="1" value="${Number(h?.targetDays)||12}"></label></div><p class="habit-hint">Mỗi ngày được đánh dấu một lần. Mục tiêu tháng được giới hạn theo số ngày còn lại từ ngày bắt đầu.</p><div class="tools5"><button class="primary" type="submit">${h?'Lưu thay đổi':'Tạo thói quen'}</button><button type="button" class="secondary" data-habit-action="cancel">Hủy</button></div></form>`}
+  function render(){
+    const month=cursor.slice(0,7),r=range(),h=data.habits.find(x=>x.id===editing);
+    const label=view==='month'?'Tháng '+month.slice(5)+' / '+month.slice(0,4):short(r.from)+' – '+short(shift(r.from,6));
+    host.innerHTML=`<div class="habit-toolbar"><div class="personal-tabs" role="group" aria-label="Chế độ lịch"><button data-habit-view="week" aria-pressed="${view==='week'}">Tuần</button><button data-habit-view="month" aria-pressed="${view==='month'}">Tháng</button></div><button class="primary" data-habit-action="add">＋ Thói quen</button></div><div class="habit-navigation"><button class="secondary" data-habit-action="prev" aria-label="Kỳ trước">‹</button><strong>${label}</strong><button class="secondary" data-habit-action="next" aria-label="Kỳ sau">›</button><button class="secondary" data-habit-action="today">Hôm nay</button><label class="habit-jump">Đến ngày<input type="date" id="habitJump52" value="${cursor}" aria-label="Chọn ngày, tháng và năm"></label></div>${creating||h?form(h):''}<p class="habit-key"><span>✓ Đã hoàn thành</span><span>○ Chưa đánh dấu</span><span>— Chưa đến ngày / trước ngày bắt đầu</span></p><div class="habit-cards">${data.habits.map(h=>{
+      const recorded=days(h),begin=start(h),n=count(h,month),target=goal(h,month),p=target?Math.min(100,Math.round(n/target*100)):0;
+      const eligible=Array.from({length:r.length},(_,i)=>shift(r.from,i)).filter(s=>s>=begin&&s<=now()&&(view==='week'||s.startsWith(month)));
+      const completed=eligible.filter(s=>recorded.includes(s)).length;
+      return `<article class="habit-card"><div class="habit-card-head"><div><h2>${esc(h.name)}</h2><p>${period(h)==='day'?'Hằng ngày':(Number(h.targetDays)||1)+' ngày / tháng'} · Bắt đầu ${short(begin)}</p></div><div class="habit-actions"><button class="secondary" data-habit-edit="${h.id}">Sửa</button><button class="secondary" data-do="del:habits:${h.id}">Xóa</button></div></div><div class="habit-progress-label"><strong>${n} / ${target} ngày trong tháng ${month.slice(5)}</strong><span>${target?(p===100?'Đạt mục tiêu':p+'%'):'Chưa bắt đầu'}</span></div><progress max="100" value="${p}" aria-label="Tiến độ tháng ${esc(h.name)}"></progress><div class="habit-calendar" role="group" aria-label="Lịch ${esc(h.name)}">${names.map(s=>'<span class="habit-weekday">'+s+'</span>').join('')}${Array.from({length:r.length},(_,i)=>{
+        const s=shift(r.from,i),outside=view==='month'&&!s.startsWith(month),disabled=s<begin||s>now()||outside,done=recorded.includes(s),day=s.slice(8),aria=names[(date(s).getDay()+6)%7]+', '+short(s)+', '+(done?'đã hoàn thành':disabled?'chưa thể đánh dấu':'chưa hoàn thành');
+        return `<button type="button" class="habit-date ${done?'done':''} ${s===now()?'today':''} ${outside?'outside':''}" data-habit-day="${s}" data-habit-id="${h.id}" ${disabled?'disabled':''} aria-label="${esc(aria)}" aria-pressed="${done}" title="${esc(aria)}"><span>${view==='week'?day+'/'+s.slice(5,7):Number(day)}</span><b aria-hidden="true">${done?'✓':disabled?'—':'○'}</b></button>`}).join('')}</div><p class="habit-hint">${completed} / ${eligible.length} ngày đã đến hạn trong ${view==='week'?'tuần':'tháng'} này.</p></article>`}).join('')||'<div class="empty">Tạo thói quen đầu tiên để bắt đầu theo dõi.</div>'}</div>`;
+  }
+  function save(){B.persist();B.render()}
+  host.addEventListener('click',e=>{
+    const el=e.target.closest('button');if(!el)return;
+    if(el.dataset.habitView){view=el.dataset.habitView;render();return}
+    if(el.dataset.habitEdit){editing=Number(el.dataset.habitEdit);creating=false;render();host.querySelector('[name=name]').focus();return}
+    if(el.dataset.habitDay){const h=data.habits.find(x=>x.id===Number(el.dataset.habitId)),s=el.dataset.habitDay;if(!h||s<start(h)||s>now()||el.disabled)return;
+      h.startDate=start(h);h.period=period(h);h.days=days(h).includes(s)?days(h).filter(x=>x!==s):[...days(h),s].sort();save();const node=host.querySelector(`[data-habit-id="${h.id}"][data-habit-day="${s}"]`);node?.focus({preventScroll:true});return}
+    const a=el.dataset.habitAction;if(!a)return;
+    if(a==='add'){creating=true;editing=null}
+    if(a==='cancel'){creating=false;editing=null}
+    if(a==='today')cursor=now();
+    if(a==='prev'||a==='next'){let n=a==='next'?1:-1;if(view==='week')cursor=shift(cursor,7*n);else{const d=date(cursor);d.setDate(1);d.setMonth(d.getMonth()+n);cursor=iso(d)}}
+    render();if(a==='add')host.querySelector('[name=name]').focus();
+  });
+  host.addEventListener('change',e=>{
+    if(e.target.id==='habitJump52'&&e.target.value){cursor=e.target.value;render()}
+    if(e.target.name==='period'){const monthly=e.target.value==='month';document.getElementById('habitTarget52').hidden=!monthly;host.querySelector('[name=target]').required=monthly}
+  });
+  host.addEventListener('submit',e=>{
+    if(e.target.id!=='habitForm52')return;e.preventDefault();const v=Object.fromEntries(new FormData(e.target)),name=v.name.trim(),n=Number(v.target),old=data.habits.find(x=>x.id===editing);
+    if(!name){e.target.elements.name.setCustomValidity('Nhập tên thói quen.');e.target.elements.name.reportValidity();return}
+    if(!v.start||!['day','month'].includes(v.period)||v.period==='month'&&(!Number.isInteger(n)||n<1||n>31))return;
+    if(old&&days(old).some(s=>s<v.start)&&!confirm('Các lần hoàn thành trước ngày bắt đầu mới vẫn được giữ trong dữ liệu nhưng không tính vào mục tiêu. Lưu thay đổi?'))return;
+    const values={name,startDate:v.start,period:v.period,targetDays:v.period==='month'?n:1};
+    if(old)Object.assign(old,values);else data.habits.push({...values,id:Date.now()+Math.floor(Math.random()*1000),days:[]});
+    editing=null;creating=false;save();B.showToast(old?'Đã sửa thói quen':'Đã tạo thói quen');
+  });
+  host.addEventListener('input',e=>{if(e.target.name==='name')e.target.setCustomValidity('')});
+  window.DoiHabits={render};if(document.body.dataset.view==='habits')render();
+})();

@@ -139,3 +139,51 @@ html[data-night=true] .page :is(.month-kpi,.overview-highlights>div,.journal-ent
  #quickMoneyForm .money-switch button{font-size:12px!important}
  #page-finance .finance-date-controls select{letter-spacing:-.5px}
 }
+
+/* Habits calendar shares the active theme and phone layout. */
+.habit-toolbar,.habit-navigation,.habit-card-head,.habit-actions,.habit-progress-label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.habit-toolbar,.habit-card-head,.habit-progress-label{justify-content:space-between}
+.habit-navigation{margin:20px 0}
+.habit-navigation strong{font-size:18px}
+.habit-jump{margin-left:auto;font-size:14px;display:flex;gap:8px;align-items:center}
+.habit-toolbar .personal-tabs button[aria-pressed=true]{background:var(--tone);color:white;border-radius:10px}
+.habit-key{display:flex;gap:14px;flex-wrap:wrap;color:var(--sub);font-size:13px;margin:18px 0}
+.habit-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:18px;align-items:start}
+.habit-card{min-width:0;border:1px solid var(--stroke);border-radius:var(--round);padding:18px;background:var(--card)}
+.habit-card-head{align-items:start;margin-bottom:16px}
+.habit-card-head h2{font-size:20px;margin:0;overflow-wrap:anywhere}
+.habit-card-head p{font-size:13px;color:var(--sub);margin:6px 0}
+.habit-card-head>div:first-child{flex:1;min-width:150px}
+.habit-actions{gap:6px}
+.habit-progress-label{font-size:13px;gap:5px}
+.habit-card progress{display:block;width:100%;height:9px;margin:8px 0 16px;accent-color:var(--tone)}
+.habit-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.habit-weekday{text-align:center;font-size:13px;color:var(--sub);padding:4px 0}
+.habit-date{min-width:0;min-height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;background:var(--soft);color:var(--fg);border:1px solid transparent;border-radius:9px;font-size:13px;cursor:pointer;padding:3px 0}
+.habit-date b{font-size:13px;font-weight:500}
+.habit-date.done{background:var(--tone);color:white}
+.habit-date.today{border-color:var(--tone);outline:1px solid var(--tone);outline-offset:1px}
+.habit-date:disabled{cursor:default;opacity:.45}
+.habit-date.outside{opacity:.15}
+.habit-date:focus-visible{outline:3px solid var(--tone);outline-offset:2px}
+.habit-hint{color:var(--sub);font-size:13px;line-height:1.5;margin-top:12px}
+#habitForm52{border:1px solid var(--stroke);padding:18px;border-radius:var(--round);background:var(--soft);margin:18px 0}
+#habitForm52 h2{margin-top:0}
+.habit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.habit-fields label{display:grid;gap:6px;min-width:0;font-size:14px}
+.habit-fields input,.habit-fields select{width:100%;min-width:0;box-sizing:border-box;font-size:16px!important}
+@media(max-width:700px){
+ #v-habits{padding:12px}
+ .habit-card{padding:12px}
+ .habit-calendar{gap:4px}
+ .habit-fields{grid-template-columns:minmax(0,1fr)}
+ .habit-jump{width:100%;margin:0}
+ .habit-jump input{flex:1;width:0}
+ .habit-navigation{gap:7px}
+ .habit-navigation strong{font-size:15px;flex:1;text-align:center}
+ .habit-navigation button{padding-inline:10px}
+ .habit-navigation>[data-habit-action=today]{order:2}
+ .habit-key{gap:6px;font-size:12px}
+ .habit-card-head{gap:8px}
+ .habit-date{font-size:12px}
+}
